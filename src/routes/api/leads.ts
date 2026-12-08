@@ -12,7 +12,10 @@ type LeadPayload = {
 
 const MAX_REQUEST_BYTES = 20 * 1024;
 const MAX_FIELD_LENGTH = 4_000;
-const FORMSPREE_ENDPOINT = "https://formspree.io/f/xrppaaqk";
+const configuredFormId = process.env.FORMSPREE_FORM_ID?.trim() || "xrppaaqk";
+const FORMSPREE_ENDPOINT = /^[a-z0-9]+$/i.test(configuredFormId)
+  ? `https://formspree.io/f/${configuredFormId}`
+  : null;
 const asText = (value: unknown, limit = MAX_FIELD_LENGTH) =>
   typeof value === "string" ? value.trim().slice(0, limit) : "";
 const accepted = () => Response.json({ ok: true });
@@ -69,6 +72,14 @@ export const Route = createFileRoute("/api/leads")({
           return Response.json(
             { error: "Please complete all required fields with a valid email address." },
             { status: 422 },
+          );
+        }
+
+        if (!FORMSPREE_ENDPOINT) {
+          console.error("FORMSPREE_FORM_ID must contain only letters and numbers.");
+          return Response.json(
+            { error: "Enquiry delivery is temporarily unavailable. Please email hello@nesai.co.za." },
+            { status: 503 },
           );
         }
 
